@@ -245,11 +245,8 @@ img {
 
 .row {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  flex-direction: column;
   border-bottom: 1px solid var(--border);
-  min-height: var(--tap);
   background: var(--bg);
   touch-action: manipulation;
   width: 100%;
@@ -257,8 +254,32 @@ img {
   cursor: pointer;
 }
 
-.row:active {
+.row--active {
   background: var(--bg-elev);
+}
+
+.row__trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  min-height: var(--tap);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.row__trigger:active {
+  background: var(--bg-elev);
+}
+
+.row--active .row__trigger:active {
+  background: var(--bg-elev-2);
 }
 
 .thumb {
@@ -426,6 +447,51 @@ img {
 .row__chev {
   color: var(--fg-mute);
   flex: 0 0 auto;
+  transition: transform 0.2s ease;
+}
+
+.row__chev--up {
+  transform: rotate(-90deg);
+}
+
+.row__player {
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+
+.row__player .player {
+  position: static;
+  border-bottom: 0;
+  background: var(--bg-elev);
+}
+
+.row__player .player__head {
+  background: var(--bg-elev-2);
+}
+
+.row__player .player__frame {
+  max-width: 100%;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  max-height: 60dvh;
+}
+
+.row__player .player__frame--portrait {
+  aspect-ratio: 9 / 16;
+  max-width: min(100%, 56dvh);
+  margin: 0 auto;
+  max-height: 70dvh;
+}
+
+@media (orientation: landscape) {
+  .row__player .player__frame {
+    max-height: 70dvh;
+  }
+
+  .row__player .player__frame--portrait {
+    max-width: min(100%, 42dvh);
+    max-height: 80dvh;
+  }
 }
 
 .badge {
@@ -578,12 +644,14 @@ img {
 }
 
 .player__frame {
+  position: relative;
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
   aspect-ratio: 16 / 9;
   background: black;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .player__frame--portrait {
@@ -608,6 +676,138 @@ img {
   height: 100%;
   max-width: 100%;
   object-fit: contain;
+}
+
+.player__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, transparent 30%, transparent 60%, rgba(0,0,0,0.55) 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.player__overlay--show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.player__big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: white;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.player__big-play:active {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.player__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  margin-top: auto;
+}
+
+.player__control-btn {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: white;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.player__control-btn:active {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.player__time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: white;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.player__time-sep {
+  opacity: 0.6;
+}
+
+.player__scrub {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.player__track,
+.player__buffer,
+.player__progress {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.player__track {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.player__buffer {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.player__progress {
+  background: var(--accent);
+}
+
+.player__scrub input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
 }
 
 .sheet-backdrop {

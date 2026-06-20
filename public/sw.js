@@ -1,4 +1,4 @@
-const CACHE_NAME = "nest-camera-gifs-v1";
+const CACHE_NAME = "nest-camera-gifs-v2";
 const MAX_ENTRIES = 600;
 
 self.addEventListener("install", () => {
@@ -24,6 +24,58 @@ async function trim(cache) {
   await Promise.all(toDelete.map((k) => cache.delete(k)));
 }
 
+function normalizeRequest(req) {
+  const url = new URL(req.url);
+  url.searchParams.delete("v");
+  return new Request(url.toString(), {
+    method: req.method,
+    headers: req.headers,
+    mode: req.mode,
+    credentials: req.credentials,
+    redirect: req.redirect,
+  });
+}
+
+async function cachePreview(cache, req) {
+  const normalized = normalizeRequest(req);
+  const cached = await cache.match(normalized);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(req);
+    if (response.ok && response.status === 200) {
+      await cache.put(normalized, response.clone());
+      await trim(cache);
+    }
+    return response;
+  } catch (err) {
+    if (cached) return cached;
+    throw err;
+  }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "PREVIEW_WARM") return;
+  const urls = event.data?.urls ?? [];
+  if (!Array.isArray(urls) || urls.length === 0) return;
+
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(
+        urls.map(async (url) => {
+          try {
+            const req = new Request(String(url), { credentials: "same-origin" });
+            await cachePreview(cache, req);
+          } catch {
+            // ignore individual failures
+          }
+        }),
+      );
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -34,18 +86,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(req);
-      if (cached) return cached;
-
       try {
-        const response = await fetch(req);
-        if (response.ok && response.status === 200) {
-          cache.put(req, response.clone());
-          trim(cache);
-        }
-        return response;
-      } catch (err) {
-        if (cached) return cached;
+        return await cachePreview(cache, req);
+      } catch {
         return new Response("Offline", { status: 503 });
       }
     })(),

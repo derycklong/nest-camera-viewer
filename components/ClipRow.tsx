@@ -4,11 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Clip } from "@/lib/types";
 import { formatTime12h } from "@/lib/timezone";
+import { VideoPlayer } from "./VideoPlayer";
 
 type Props = {
   clip: Clip;
   reducedMotion: boolean;
   onPlay: () => void;
+  isActive?: boolean;
+  onClose?: () => void;
 };
 
 type ImgState = "loading" | "loaded" | "missing" | "errored";
@@ -21,7 +24,7 @@ function formatTime(time: string): string {
   return formatTime12h(time);
 }
 
-export function ClipRow({ clip, reducedMotion, onPlay }: Props) {
+export function ClipRow({ clip, reducedMotion, onPlay, isActive, onClose }: Props) {
   const [state, setState] = useState<ImgState>("loading");
   const [attempt, setAttempt] = useState(0);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -65,6 +68,13 @@ export function ClipRow({ clip, reducedMotion, onPlay }: Props) {
   }, [state, attempt, reducedMotion]);
 
   useEffect(() => {
+    if (!isActive) return;
+    const row = imgRef.current?.closest(".row");
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [isActive]);
+
+  useEffect(() => {
     if (reducedMotion) {
       setState("missing");
       return;
@@ -90,96 +100,103 @@ export function ClipRow({ clip, reducedMotion, onPlay }: Props) {
   const canRetry = state === "errored" && attempt < MAX_RETRIES;
 
   return (
-    <button
-      className="row"
-      onClick={onPlay}
-      aria-label={`Play ${formatTime(clip.time)}`}
-    >
-      <div className="thumb">
-        {showSkeleton ? (
-          <div className="thumb__skeleton" aria-hidden="true" />
-        ) : null}
-        {isVisible ? (
-          <img
-            ref={imgRef}
-            key={`${clip.relPath}`}
-            className={`thumb__img${state === "loaded" ? " thumb__img--loaded" : ""}`}
-            src={imgSrc}
-            alt=""
-            loading="eager"
-            decoding="async"
-            onLoad={() => {
-              clearTimers();
-              flushSync(() => {
-                setState("loaded");
-              });
-            }}
-            onError={() => {
-              flushSync(() => {
-                setState("errored");
-              });
-            }}
-          />
-        ) : null}
-        {canRetry ? (
-          <button
-            type="button"
-            className="thumb__retry"
-            onClick={(e) => {
-              e.stopPropagation();
-              setAttempt(0);
-              setState("loading");
-            }}
-            aria-label="Retry loading preview"
-          >
-            ↻
-          </button>
-        ) : null}
-      </div>
-      <div className="row__meta">
-        <div className="row__time">{formatTime(clip.time)}</div>
-
-      </div>
-      <span
-        className={`row__badge row__badge--${clip.camera.toLowerCase()}`}
+    <div className={`row${isActive ? " row--active" : ""}`}>
+      <button
+        className="row__trigger"
+        onClick={onPlay}
+        aria-label={isActive ? `Close ${formatTime(clip.time)}` : `Play ${formatTime(clip.time)}`}
+        aria-expanded={isActive}
       >
-        {clip.camera === "Camera" ? (
-          <svg
-            width="11"
-            height="11"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11l-4 4z" />
-          </svg>
-        ) : (
-          <svg
-            width="11"
-            height="11"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M12 2a7 7 0 00-7 7c0 4 7 13 7 13s7-9 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" />
-          </svg>
-        )}
-        {clip.camera}
-      </span>
-      <span className="row__chev" aria-hidden="true">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <div className="thumb">
+          {showSkeleton ? (
+            <div className="thumb__skeleton" aria-hidden="true" />
+          ) : null}
+          {isVisible ? (
+            <img
+              ref={imgRef}
+              key={`${clip.relPath}`}
+              className={`thumb__img${state === "loaded" ? " thumb__img--loaded" : ""}`}
+              src={imgSrc}
+              alt=""
+              loading="eager"
+              decoding="async"
+              onLoad={() => {
+                clearTimers();
+                flushSync(() => {
+                  setState("loaded");
+                });
+              }}
+              onError={() => {
+                flushSync(() => {
+                  setState("errored");
+                });
+              }}
+            />
+          ) : null}
+          {canRetry ? (
+            <button
+              type="button"
+              className="thumb__retry"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAttempt(0);
+                setState("loading");
+              }}
+              aria-label="Retry loading preview"
+            >
+              ↻
+            </button>
+          ) : null}
+        </div>
+        <div className="row__meta">
+          <div className="row__time">{formatTime(clip.time)}</div>
+        </div>
+        <span
+          className={`row__badge row__badge--${clip.camera.toLowerCase()}`}
         >
-          <path d="M9 18l6-6-6-6" />
-        </svg>
-      </span>
-    </button>
+          {clip.camera === "Camera" ? (
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11l-4 4z" />
+            </svg>
+          ) : (
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 2a7 7 0 00-7 7c0 4 7 13 7 13s7-9 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" />
+            </svg>
+          )}
+          {clip.camera}
+        </span>
+        <span className={`row__chev${isActive ? " row__chev--up" : ""}`} aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </span>
+      </button>
+      {isActive ? (
+        <div className="row__player">
+          <VideoPlayer clip={clip} onClose={onClose ?? (() => {})} />
+        </div>
+      ) : null}
+    </div>
   );
 }

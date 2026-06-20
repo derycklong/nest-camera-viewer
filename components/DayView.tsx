@@ -24,6 +24,16 @@ function prewarmDate(d: string) {
   }).catch(() => {});
 }
 
+function warmPreviewCache(urls: string[]) {
+  if (typeof navigator === "undefined") return;
+  if (!navigator.serviceWorker?.controller) return;
+  if (urls.length === 0) return;
+  navigator.serviceWorker.controller.postMessage({
+    type: "PREVIEW_WARM",
+    urls,
+  });
+}
+
 export function DayView({ initialDate, initialClips, initialDays }: Props) {
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
@@ -58,6 +68,16 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
   }, []);
 
   useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const urls = clips.map((c) => `/api/preview/${c.relPath}`);
+      warmPreviewCache(urls);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [clips]);
+
+  useEffect(() => {
     const key = `${initialDate}|${initialClips.length}`;
     if (lastSyncedInitial.current === key) return;
     lastSyncedInitial.current = key;
@@ -65,6 +85,11 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
     setClips(initialClips);
     setActiveClip(null);
   }, [initialDate, initialClips]);
+
+  useEffect(() => {
+    const urls = clips.map((c) => `/api/preview/${c.relPath}`);
+    warmPreviewCache(urls);
+  }, [clips]);
 
   const loadClips = useCallback(async (d: string) => {
     setLoading(true);
@@ -244,14 +269,6 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
           </>
         ) : (
           <>
-            <div className="main__player">
-              {activeClip ? (
-                <VideoPlayer
-                  clip={activeClip}
-                  onClose={() => setActiveClip(null)}
-                />
-              ) : null}
-            </div>
             <div className="main__content">
               <div className="chips" role="tablist">
                 <button
@@ -298,7 +315,13 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
                       key={clip.id}
                       clip={clip}
                       reducedMotion={reducedMotion}
-                      onPlay={() => setActiveClip(clip)}
+                      isActive={activeClip?.id === clip.id}
+                      onPlay={() =>
+                        setActiveClip((current) =>
+                          current?.id === clip.id ? null : clip,
+                        )
+                      }
+                      onClose={() => setActiveClip(null)}
                     />
                   ))}
                 </div>
