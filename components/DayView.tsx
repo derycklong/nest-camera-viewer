@@ -50,6 +50,8 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const lastSyncedInitial = useRef(`${initialDate}|${initialClips.length}`);
+  const clipsRef = useRef<Clip[]>(initialClips);
+  const dateRef = useRef<string>(initialDate);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -77,14 +79,34 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
     return () => window.removeEventListener("pageshow", onShow);
   }, [clips]);
 
+  const initialAutoPlayed = useRef(false);
+
   useEffect(() => {
     const key = `${initialDate}|${initialClips.length}`;
-    if (lastSyncedInitial.current === key) return;
-    lastSyncedInitial.current = key;
-    setDate(initialDate);
-    setClips(initialClips);
-    setActiveClip(null);
-  }, [initialDate, initialClips]);
+    if (lastSyncedInitial.current !== key) {
+      lastSyncedInitial.current = key;
+      setDate(initialDate);
+      setClips(initialClips);
+    }
+    if (
+      isDesktop &&
+      !initialAutoPlayed.current &&
+      initialClips.length > 0
+    ) {
+      initialAutoPlayed.current = true;
+      const random =
+        initialClips[Math.floor(Math.random() * initialClips.length)];
+      setActiveClip(random);
+    }
+  }, [initialDate, initialClips, isDesktop]);
+
+  useEffect(() => {
+    clipsRef.current = clips;
+  }, [clips]);
+
+  useEffect(() => {
+    dateRef.current = date;
+  }, [date]);
 
   useEffect(() => {
     const urls = clips.map((c) => `/api/preview/${c.relPath}`);
@@ -152,6 +174,36 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
     [date, router, loadClips],
   );
 
+  const playRandomFromDay = useCallback(
+    async (newDate: string) => {
+      setSheetOpen(false);
+
+      try {
+        const res = await fetch(`/api/clips?date=${newDate}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as Clip[];
+        if (data.length === 0) {
+          setActiveClip(null);
+        } else {
+          const random = data[Math.floor(Math.random() * data.length)];
+          setActiveClip(random);
+          setClips(data);
+        }
+      } catch {
+        // ignore
+      }
+
+      if (newDate !== dateRef.current) {
+        setDate(newDate);
+        prewarmDate(newDate);
+        window.history.pushState({}, "", `/day/${newDate}`);
+      }
+    },
+    [],
+  );
+
   const filtered = clips.filter((c) => {
     if (filter === "all") return true;
     return c.camera === filter;
@@ -192,7 +244,7 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
           <CalendarSidebar
             selectedDate={date}
             days={days}
-            onSelect={navigateToDate}
+            onSelect={playRandomFromDay}
           />
         </div>
 
@@ -203,25 +255,9 @@ export function DayView({ initialDate, initialClips, initialDays }: Props) {
                 <VideoPlayer
                   clip={activeClip}
                   onClose={() => setActiveClip(null)}
+                  autoplay={isDesktop}
                 />
-              ) : (
-                <div className="player-placeholder" aria-hidden="true">
-                  <svg
-                    width="48"
-                    height="48"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M10 8l6 4-6 4V8z" fill="currentColor" />
-                  </svg>
-                  <p>Select a clip to play</p>
-                </div>
-              )}
+              ) : null}
             </div>
             <div className="main__content">
               {loading ? (

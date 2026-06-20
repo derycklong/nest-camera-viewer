@@ -194,7 +194,7 @@ export function ClipRow({ clip, reducedMotion, onPlay, isActive, onClose }: Prop
       </button>
       {isActive ? (
         <div className="row__player">
-          <VideoPlayer clip={clip} onClose={onClose ?? (() => {})} />
+          <VideoPlayer clip={clip} onClose={onClose ?? (() => {})} autoplay={false} />
         </div>
       ) : null}
     </div>
