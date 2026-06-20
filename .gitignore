@@ -1,0 +1,8 @@
+node_modules
+.next
+.cache
+video/
+test-results/
+*.log
+.DS_Store
+next-env.d.ts

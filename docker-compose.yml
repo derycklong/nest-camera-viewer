@@ -1,0 +1,25 @@
+services:
+  nest-camera:
+    build: .
+    container_name: nest-camera
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      # Mount points:
+      # - /data  -> your video directory (read-only)
+      # - /cache -> persistent GIF preview cache
+      - VIDEO_ROOT=/data
+      - CACHE_DIR=/cache
+    volumes:
+      # Mount your video directory here.
+      # Expected layout: /data/YYYY/MM/DD/YYYY-MM-DD_HH-MM-SS_Camera|Doorbell.mp4
+      - ./video:/data:ro
+      # Persist the preview GIF cache across container restarts.
+      - nest-camera-cache:/cache
+
+volumes:
+  nest-camera-cache:

@@ -1,0 +1,15 @@
+node_modules
+.next
+.cache
+video
+*.log
+.DS_Store
+next-env.d.ts
+test-results
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
+dev.sh
