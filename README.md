@@ -36,75 +36,6 @@ npm run dev
 
 Server runs at `http://localhost:3000` (bound to `0.0.0.0`).
 
-## Obtaining a Google Master Token
-
-A **master token** (`aas_et/...`) is required to authenticate against the Google/Nest APIs. It is long-lived and is generated from your Google account credentials.
-
-The methods below (gpsoauth-java, glocaltokens, Docker containers) are worth trying first, but they often fail when 2FA is enabled. The following alternative flow — adapted from [julianpitt/gpsoauth-gist](https://gist.github.com/julianpitt/94774e74d36a46f9ec10ddce13cfd423) — works with 2FA enabled.
-
-### Token types
-
-- **OAuth token** — `oauth2_4/...`, very short lived. Needs an OAuth sign-in for an app.
-- **Master token** — `aas_et/...`, long lived. Needs Google username and password.
-- **Access token** — `ya29...`, lasts ~1 hour. Generated from the master token.
-
-### Steps
-
-1. Create a new project directory and initialize a Python project. Using [uv](https://github.com/astral-sh/uv):
-   ```bash
-   uv init && uv venv && source .venv/bin/activate
-   ```
-2. Add the `gpsoauth` dependency:
-   ```bash
-   uv add gpsoauth
-   ```
-3. Save the following script as `get_master_token.py` and replace `{Your gmail address}` with your Google account email:
-
-   ```python
-   import json
-   import gpsoauth
-
-   email = '{Your gmail address}'  # your Google username
-   android_id = '0123456789abcdef'  # leave as-is
-   token = 'oauth2_4/XXXXXXXXXX'  # paste oauth_token here
-
-   master_response = gpsoauth.exchange_token(email, token, android_id)
-
-   print("Full response for debugging:")
-   print(json.dumps(master_response))
-
-   master_token = master_response['Token']
-   print(f"\nMaster token {master_token}")
-   ```
-4. Open <https://accounts.google.com/EmbeddedSetup> in your browser.
-5. Sign in to your Google account and complete any 2FA prompts.
-6. Click **I agree** when prompted. The page may appear to hang on a loading screen — that's fine, proceed to the next step.
-7. Copy the value of the `oauth_token` cookie from `accounts.google.com`. Two ways in Chrome (other browsers are similar):
-
-   **Method 1 — Site settings (lock icon):**
-   1. Click the **lock** icon in the address bar.
-   2. Open the **Cookies** section.
-   3. Expand the `accounts.google.com` dropdown.
-   4. Locate `oauth_token` and copy the value from the **Content** field.
-
-   **Method 2 — DevTools:**
-   1. Open **Developer Tools** (F12 or `Cmd/Ctrl + Shift + I`).
-   2. Go to the **Application** tab.
-   3. Under **Storage → Cookies**, click `https://accounts.google.com`.
-   4. Find the `oauth_token` row and copy its **Cookie Value**.
-8. Paste the `oauth_token` value into the `token` variable in `get_master_token.py`.
-9. Run the script:
-   ```bash
-   uv run get_master_token.py
-   ```
-   The printed `aas_et/...` string is your **master token**. Set it as the `MASTER_TOKEN` environment variable for the app.
-
-### Troubleshooting
-
-- Make sure you've replaced both the email and the token in the script.
-- The `oauth_token` is single-use and expires quickly — use it within a few minutes of obtaining it.
-- After extended use, Google may flag "suspicious activity" on the account generating the token. This is a known limitation of the approach.
-
 ## Video Structure
 
 Videos should be organized in a `YYYY/MM/DD/` directory structure:
@@ -128,7 +59,6 @@ Timestamps in filenames are +8 GMT (Asia/Singapore).
 | `CACHE_DIR` | `./.cache/previews` | Path to GIF cache directory |
 | `PORT` | `3000` | Server port |
 | `HOSTNAME` | `0.0.0.0` | Server bind address |
-| `MASTER_TOKEN` | _(none)_ | Google/Nest master token (`aas_et/...`) used to authenticate API requests |
 
 ## Docker Compose
 
